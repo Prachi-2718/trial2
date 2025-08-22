@@ -1,0 +1,1655 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Healthcare Navbar</title>
+  <!-- Font Awesome for Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <!-- Link CSS -->
+  <link rel="stylesheet" href="style.css">
+  <!-- AOS Animation Library -->
+  <link href="https://cdn.jsdelivr.net/npm/aos@2.3.4/dist/aos.css" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/aos@2.3.4/dist/aos.js"></script>
+  <!-- Leaflet CSS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
+  <style>
+    #map {
+      height: 500px;
+      width: 100%;
+      border-radius: 12px;
+      margin-top: 20px;
+    }
+    .hospitals {
+      padding: 60px 20px;
+      text-align: center;
+    }
+    .hospitals h2 {
+      font-size: 2rem;
+      margin-bottom: 10px;
+    }
+    .hospitals p {
+      color: #555;
+      margin-bottom: 20px;
+    }
+
+    /* --- Minimal pharmacy-specific styles (kept local) --- */
+    #pharmacy {
+      padding: 60px 20px;
+      background: #ffffff;
+      text-align: center;
+    }
+    #pharmacy .section-heading {
+      font-size: 2rem;
+      margin-bottom: 10px;
+      color: #2c3e50;
+    }
+    #pharmacy .section-subheading {
+      color: #555;
+      margin-bottom: 25px;
+    }
+    .pharmacy-search {
+      max-width: 600px;
+      margin: 0 auto 25px auto;
+      display: flex;
+      gap: 10px;
+    }
+    .pharmacy-search input {
+      flex: 1;
+      padding: 12px 14px;
+      border: 1px solid #ddd;
+      border-radius: 10px;
+      font-size: 1rem;
+    }
+    .pharmacy-search button {
+      padding: 12px 16px;
+      border: none;
+      border-radius: 10px;
+      background: #007bff;
+      color: #fff;
+      cursor: pointer;
+    }
+    .medicine-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 20px;
+      max-width: 1200px;
+      margin: 0 auto 25px auto;
+    }
+    .medicine-card {
+      background: #fff;
+      border: 1px solid #eee;
+      border-radius: 14px;
+      padding: 18px;
+      text-align: left;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.06);
+    }
+    .medicine-card h3 {
+      margin: 8px 0 6px;
+      font-size: 1.05rem;
+      color: #222;
+    }
+    .medicine-card p {
+      margin: 0 0 8px;
+      color: #666;
+      font-size: 0.95rem;
+    }
+    .medicine-card .price {
+      font-weight: 700;
+      margin-bottom: 10px;
+      display: inline-block;
+    }
+    .medicine-card button {
+      background: #00c4cc;
+      color: #fff;
+      border: none;
+      padding: 8px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    /* Cart box */
+    #cartBox {
+      max-width: 700px;
+      margin: 0 auto;
+      background: #f8f9fb;
+      border: 1px solid #eaeaea;
+      border-radius: 14px;
+      padding: 18px;
+      text-align: left;
+    }
+    #cartItems {
+      list-style: none;
+      padding-left: 0;
+      margin: 10px 0 15px 0;
+    }
+    #cartItems li {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 0;
+      border-bottom: 1px dashed #e1e1e1;
+      font-size: 0.97rem;
+    }
+    #cartItems li:last-child {
+      border-bottom: none;
+    }
+    #cartBox .btn-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .btn-secondary {
+      background: #e9ecef;
+      color: #333;
+      border: none;
+      padding: 10px 14px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    .btn-primary {
+      background: #007bff;
+      color: #fff;
+      border: none;
+      padding: 10px 14px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    .btn-danger {
+      background: #dc3545;
+      color: #fff;
+      border: none;
+      padding: 6px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    /* Responsive columns for pharmacy cards */
+    @media (max-width: 1200px) {
+      .medicine-grid { grid-template-columns: repeat(4, 1fr); }
+    }
+    @media (max-width: 992px) {
+      .medicine-grid { grid-template-columns: repeat(3, 1fr); }
+    }
+    @media (max-width: 768px) {
+      .medicine-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 500px) {
+      .medicine-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- Navbar -->
+<nav class="navbar">
+  <div class="logo">
+    <img src="logo.png" alt="Logo">
+  </div>
+
+  <!-- Hamburger Button -->
+  <button class="hamburger" onclick="toggleMenu()">
+    <i class="fas fa-bars"></i>
+  </button>
+
+  <!-- Navigation Links -->
+  <ul class="nav-links" id="navLinks">
+    <li><a href="#"><i class="fas fa-home"></i> Home</a></li>
+    <li><a href="#about"><i class="fas fa-info-circle"></i> About</a></li>
+    <li><a href="#hospitals"><i class="fas fa-hospital"></i> Find Hospitals</a></li>
+    <li><a href="#"><i class="fas fa-robot"></i> AI Assistant</a></li>
+    <li><a href="#book-doctor"><i class="fas fa-user-md"></i> Book Doctors</a></li> 
+    <li><a href="#pharmacy"><i class="fas fa-pills"></i> Pharmacy</a></li>
+    <li><a href="#insurance"><i class="fas fa-shield-alt"></i> Insurance</a></li>
+    <li><a href="#ambulance"><i class="fas fa-ambulance"></i> Ambulance Service</a></li>
+    <li><a href="#tests"><i class="fas fa-file-medical"></i> Tests & Reports</a></li>
+    <li><a href="#wellbeing"><i class="fas fa-heartbeat"></i> Mental Health Support</a></li>
+    <li><a href="#yoga-meditation"><i class="fas fa-spa"></i> Yoga & Meditation</a></li>
+    <li><a href="breathing-section"><i class="fas fa-spa"></i> Breathing Section</Section></a></li>
+
+    <!-- ✅ Newly Added Links -->
+    <li><a href="#ngos-volunteers"><i class="fas fa-hands-helping"></i> NGO's & Volunteers</a></li>
+    <li><a href="#mental-support"><i class="fas fa-brain"></i> Mental Support</a></li>
+    <li><a href="#aifriend"><i class="fas fa-user-astronaut"></i> AI Friend</a></li>
+
+    <li><a href="tel:108" class="emergency-btn">🚨 Emergency: 108</a></li>
+  </ul>
+</nav>
+
+
+  <!-- Hero Section (Full Screen) -->
+  <section class="hero">
+    <div class="hero-text">
+      <h1>Welcome To <br><span class="highlight">SEHATSAARTHI</span></h1>
+      <div class="underline"></div>
+      <h2>Your compass for a <span class="pink">Healthy Life</span></h2>
+      <p>
+        <span class="blue">SEHATSAARTHI</span> is a collaborative digital ecosystem designed to make 
+        healthcare more accessible, equitable, and holistic. It goes beyond treating illness 
+        by focusing on long-term wellness and fostering a connected healthcare network for all.
+      </p>
+    </div>
+    <div class="hero-image">
+      <img src="docimage.png" alt="Doctors Illustration">
+    </div>
+  </section>
+
+  <!-- About Section -->
+  <section class="about" id="about">
+    <div class="about-container">
+      <!-- Top Heading & Paragraph -->
+      <div class="about-text" data-aos="fade-down">
+        <h2>About <span class="highlight">SEHATSAARTHI</span></h2>
+        <p>
+          SEHATSAARTHI is more than just a healthcare platform.  
+          Our mission is to bridge the gap between patients, doctors, and healthcare providers by creating a 
+          <b>connected and inclusive ecosystem</b>.  
+          We aim to make healthcare accessible, affordable, and personalized for everyone, especially underserved communities.
+        </p>
+      </div>
+
+      <!-- Service Cards in 3 per row -->
+      <div class="about-services">
+        <div class="service-card" data-aos="fade-up" data-aos-delay="0">
+          <i class="fas fa-robot"></i>
+          <h3>AI Diagnosis</h3>
+          <p>24/7 AI-powered assistant to guide your health queries.</p>
+        </div>
+        <div class="service-card" data-aos="fade-up" data-aos-delay="100">
+          <i class="fas fa-hospital"></i>
+          <h3>Find Hospitals</h3>
+          <p>Locate trusted hospitals & doctors near you.</p>
+        </div>
+        <div class="service-card" data-aos="fade-up" data-aos-delay="200">
+          <i class="fas fa-pills"></i>
+          <h3>Pharmacy</h3>
+          <p>Order medicines easily with affordable packages.</p>
+        </div>
+        <div class="service-card" data-aos="fade-up" data-aos-delay="0">
+          <i class="fas fa-ambulance"></i>
+          <h3>Ambulance</h3>
+          <p>Quick ambulance booking at your fingertips.</p>
+        </div>
+        <div class="service-card" data-aos="fade-up" data-aos-delay="100">
+          <i class="fas fa-shield-alt"></i>
+          <h3>Insurance</h3>
+          <p>Buy or claim health insurance seamlessly.</p>
+        </div>
+        <div class="service-card" data-aos="fade-up" data-aos-delay="200">
+          <i class="fas fa-heartbeat"></i>
+          <h3>Mental Health</h3>
+          <p>Support for stress, anxiety, and emotional well-being.</p>
+        </div>
+        <div class="service-card" data-aos="fade-up" data-aos-delay="300">
+          <i class="fas fa-spa"></i>
+          <h3>Yoga & Meditation</h3>
+          <p>Improve lifestyle with guided sessions.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Hospitals Section (Leaflet Map) -->
+  <section class="hospitals" id="hospitals">
+    <h2>Find Nearby Hospitals</h2>
+    <p>Quickly locate trusted hospitals around you.</p>
+    <div id="map"></div>
+  </section>
+
+  <!-- JS File -->
+  <script src="script.js"></script>
+  <script>
+    AOS.init({
+      duration: 1000, // animation speed in ms
+      once: true      // only animate the first time you scroll
+    });
+  </script>
+  <!-- Leaflet JS -->
+  <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+  <script>
+    // Initialize map
+    var map = L.map('map').setView([20.5937, 78.9629], 5); // India center
+
+    // Add OpenStreetMap layer
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '© OpenStreetMap contributors'
+    }).addTo(map);
+
+    // Locate user
+    map.locate({setView: true, maxZoom: 15});
+
+    // On location found
+    function onLocationFound(e) {
+      var radius = e.accuracy / 2;
+      L.marker(e.latlng).addTo(map)
+        .bindPopup("You are here").openPopup();
+      L.circle(e.latlng, radius).addTo(map);
+    }
+    map.on('locationfound', onLocationFound);
+
+    // On location error
+    function onLocationError(e) {
+      alert(e.message);
+    }
+    map.on('locationerror', onLocationError);
+
+    // Example hospital markers (you can expand later)
+    var hospitals = [
+      { name: "AIIMS Delhi", coords: [28.5672, 77.2100] },
+      { name: "Apollo Hospital Chennai", coords: [13.0604, 80.2496] },
+      { name: "CMC Vellore", coords: [12.9165, 79.1325] }
+    ];
+    hospitals.forEach(h => {
+      L.marker(h.coords).addTo(map).bindPopup(h.name);
+    });
+  </script>
+
+  <!-- Book a Doctor Section -->
+  <section id="book-doctor">
+    <h2 class="section-heading">Find a Doctor</h2>
+    <p class="section-subheading">Choose from our wide range of specialists for your healthcare needs.</p>
+
+    <div class="doctor-specialties">
+      <!-- Example card -->
+      <div class="specialty-card" onclick="selectSpecialty('General Physician')">
+        <i class="fas fa-user-md"></i>
+        <h3>General Physician</h3>
+        <p>Primary care for common illnesses and check-ups.</p>
+      </div>
+
+      <!-- Pediatrician -->
+      <div class="specialty-card" onclick="selectSpecialty('Pediatrician')">
+        <i class="fas fa-baby"></i>
+        <h3>Pediatrician</h3>
+        <p>Specialist for infants, children, and teenagers.</p>
+      </div>
+
+      <!-- Cardiologist -->
+      <div class="specialty-card" onclick="selectSpecialty('Cardiologist')">
+        <i class="fas fa-heartbeat"></i>
+        <h3>Cardiologist</h3>
+        <p>Expert in heart health, BP, and circulatory system.</p>
+      </div>
+
+      <!-- Dermatologist -->
+      <div class="specialty-card" onclick="selectSpecialty('Dermatologist')">
+        <i class="fas fa-allergies"></i>
+        <h3>Dermatologist</h3>
+        <p>Skin, hair, and nail conditions and treatments.</p>
+      </div>
+
+      <!-- Neurologist -->
+      <div class="specialty-card" onclick="selectSpecialty('Neurologist')">
+        <i class="fas fa-brain"></i>
+        <h3>Neurologist</h3>
+        <p>Brain, spine, and nervous system disorders.</p>
+      </div>
+
+      <!-- Gastroenterologist -->
+      <div class="specialty-card" onclick="selectSpecialty('Gastroenterologist')">
+        <i class="fas fa-utensils"></i>
+        <h3>Gastroenterologist</h3>
+        <p>Digestive system, stomach, liver, and intestines.</p>
+      </div>
+
+      <!-- Oncologist -->
+      <div class="specialty-card" onclick="selectSpecialty('Oncologist')">
+        <i class="fas fa-ribbon"></i>
+        <h3>Oncologist</h3>
+        <p>Specialist in cancer treatment and care.</p>
+      </div>
+
+      <!-- Endocrinologist -->
+      <div class="specialty-card" onclick="selectSpecialty('Endocrinologist')">
+        <i class="fas fa-flask"></i>
+        <h3>Endocrinologist</h3>
+        <p>Hormones, diabetes, thyroid, and metabolism.</p>
+      </div>
+
+      <!-- Immunologist -->
+      <div class="specialty-card" onclick="selectSpecialty('Immunologist')">
+        <i class="fas fa-shield-alt"></i>
+        <h3>Immunologist</h3>
+        <p>Allergies and immune system-related diseases.</p>
+      </div>
+
+      <!-- Obstetrics & Gynaecology -->
+      <div class="specialty-card" onclick="selectSpecialty('Obstetrics and Gynaecology')">
+        <i class="fas fa-female"></i>
+        <h3>Obstetrics & Gynaecology</h3>
+        <p>Women’s health, pregnancy, and reproductive care.</p>
+      </div>
+
+      <!-- Ophthalmologist -->
+      <div class="specialty-card" onclick="selectSpecialty('Ophthalmologist')">
+        <i class="fas fa-eye"></i>
+        <h3>Ophthalmologist</h3>
+        <p>Specialist for eye and vision care.</p>
+      </div>
+
+      <!-- Hematologist -->
+      <div class="specialty-card" onclick="selectSpecialty('Hematologist')">
+        <i class="fas fa-tint"></i>
+        <h3>Hematologist</h3>
+        <p>Blood disorders and related treatments.</p>
+      </div>
+
+      <!-- Internal Medicine -->
+      <div class="specialty-card" onclick="selectSpecialty('Internal Medicine')">
+        <i class="fas fa-stethoscope"></i>
+        <h3>Internal Medicine</h3>
+        <p>Comprehensive adult healthcare and chronic illnesses.</p>
+      </div>
+
+      <!-- Orthopedic Surgeon -->
+      <div class="specialty-card" onclick="selectSpecialty('Orthopedic Surgeon')">
+        <i class="fas fa-bone"></i>
+        <h3>Orthopedic Surgeon</h3>
+        <p>Bones, joints, fractures, and musculoskeletal system.</p>
+      </div>
+
+      <!-- Pulmonologist -->
+      <div class="specialty-card" onclick="selectSpecialty('Pulmonologist')">
+        <i class="fas fa-lungs"></i>
+        <h3>Pulmonologist</h3>
+        <p>Specialist in lungs and respiratory diseases.</p>
+      </div>
+
+      <!-- Rheumatologist -->
+      <div class="specialty-card" onclick="selectSpecialty('Rheumatologist')">
+        <i class="fas fa-hand-paper"></i>
+        <h3>Rheumatologist</h3>
+        <p>Arthritis, joint, and autoimmune conditions.</p>
+      </div>
+
+      <!-- Psychiatrist -->
+      <div class="specialty-card" onclick="selectSpecialty('Psychiatrist')">
+        <i class="fas fa-brain"></i>
+        <h3>Psychiatrist</h3>
+        <p>Mental health, depression, anxiety, and therapy.</p>
+      </div>
+
+      <!-- Urologist -->
+      <div class="specialty-card" onclick="selectSpecialty('Urologist')">
+        <i class="fas fa-toilet"></i>
+        <h3>Urologist</h3>
+        <p>Kidneys, bladder, urinary tract, and male health.</p>
+      </div>
+
+      <!-- Nephrologist -->
+      <div class="specialty-card" onclick="selectSpecialty('Nephrologist')">
+        <i class="fas fa-water"></i>
+        <h3>Nephrologist</h3>
+        <p>Specialist in kidney diseases and dialysis care.</p>
+      </div>
+
+      <!-- Dentist -->
+      <div class="specialty-card" onclick="selectSpecialty('Dentist')">
+        <i class="fas fa-tooth"></i>
+        <h3>Dentist</h3>
+        <p>Teeth, gums, and overall oral health care.</p>
+      </div>
+
+      <!-- Plastic Surgeon -->
+      <div class="specialty-card" onclick="selectSpecialty('Plastic Surgeon')">
+        <i class="fas fa-user-ninja"></i>
+        <h3>Plastic Surgeon</h3>
+        <p>Reconstructive and cosmetic surgery.</p>
+      </div>
+
+      <!-- Radiologist -->
+      <div class="specialty-card" onclick="selectSpecialty('Radiologist')">
+        <i class="fas fa-x-ray"></i>
+        <h3>Radiologist</h3>
+        <p>X-rays, MRI, CT scans, and diagnostic imaging.</p>
+      </div>
+
+      <!-- Pathologist -->
+      <div class="specialty-card" onclick="selectSpecialty('Pathologist')">
+        <i class="fas fa-vial"></i>
+        <h3>Pathologist</h3>
+        <p>Examines lab samples to diagnose disease.</p>
+      </div>
+
+      <!-- Anesthesiologist -->
+      <div class="specialty-card" onclick="selectSpecialty('Anesthesiologist')">
+        <i class="fas fa-syringe"></i>
+        <h3>Anesthesiologist</h3>
+        <p>Provides anesthesia during surgery.</p>
+      </div>
+
+      <!-- Dietitian -->
+      <div class="specialty-card" onclick="selectSpecialty('Dietitian')">
+        <i class="fas fa-apple-alt"></i>
+        <h3>Dietitian</h3>
+        <p>Nutrition, diet, and lifestyle management.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Booking Form -->
+  <div id="appointmentForm" class="appointment-form hidden">
+    <h3 id="formTitle">Book Appointment</h3>
+    <form id="doctorForm">
+      <input type="text" placeholder="Your Name" id="patientName" required>
+      <input type="hidden" id="selectedSpecialty" name="specialty">
+      <input type="date" id="date" required>
+      <input type="time" id="time" required>
+      <button type="submit">Book Appointment</button>
+    </form>
+    <div id="confirmationMessage" style="display:none; margin-top:10px; color:green; font-weight:bold;"></div>
+  </div>
+
+  <!-- ================== Pharmacy Section (NEW) ================== -->
+  <section id="pharmacy" class="pharmacy-section">
+  <h2>Pharmacy</h2>
+  <p>Order your medicines online at the best price and get them delivered to your doorstep.</p>
+
+  <div class="pharmacy-container">
+
+    <!-- 1 -->
+<div class="pharmacy-card">
+  <i class="fas fa-pills"></i>
+  <h3>Paracetamol</h3>
+  <p>For fever and mild pain relief.</p>
+  <p class="price">₹30</p>
+  <button class="buy-btn" onclick="addToCart('Paracetamol', 30)">Buy Now</button>
+</div>
+
+<!-- 2 -->
+<div class="pharmacy-card">
+  <i class="fas fa-capsules"></i>
+  <h3>Amoxicillin</h3>
+  <p>Antibiotic for bacterial infections.</p>
+  <p class="price">₹120</p>
+  <button class="buy-btn" onclick="addToCart('Amoxicillin', 120)">Buy Now</button>
+</div>
+
+<!-- 3 -->
+<div class="pharmacy-card">
+  <i class="fas fa-tablets"></i>
+  <h3>Ibuprofen</h3>
+  <p>Pain reliever and anti-inflammatory.</p>
+  <p class="price">₹80</p>
+  <button class="buy-btn" onclick="addToCart('Ibuprofen', 80)">Buy Now</button>
+</div>
+
+    <!-- 4 -->
+    <div class="pharmacy-card">
+      <i class="fas fa-prescription-bottle-alt"></i>
+      <h3>Cough Syrup</h3>
+      <p>For cold and dry cough relief.</p>
+      <p class="price">₹95</p>
+      <button class="buy-btn" onclick="addToCart('Cough Syrup', 95)">Buy Now</button>
+    </div>
+
+    <!-- 5 -->
+    <div class="pharmacy-card">
+      <i class="fas fa-apple-alt"></i>
+      <h3>Vitamin C Tablets</h3>
+      <p>Boosts immunity and energy levels.</p>
+      <p class="price">₹150</p>
+ <button class="buy-btn" onclick="addToCart('Vitamin C Tablets', 150)">Buy Now</button>
+    </div>
+
+    <!-- 6 -->
+    <div class="pharmacy-card">
+      <i class="fas fa-water"></i>
+      <h3>ORS Pack</h3>
+      <p>Rehydration solution for weakness.</p>
+      <p class="price">₹25</p>
+       <button class="buy-btn" onclick="addToCart('ORS Pack', 25)">Buy Now</button>
+    </div>
+
+    <!-- 7 -->
+    <div class="pharmacy-card">
+      <i class="fas fa-burn"></i>
+      <h3>Antacid Tablets</h3>
+      <p>For acidity, indigestion, and gas relief.</p>
+      <p class="price">₹60</p>
+       <button class="buy-btn" onclick="addToCart('Antacid Tablets', 60)">Buy Now</button>
+    </div>
+
+    <!-- 8 -->
+    <div class="pharmacy-card">
+      <i class="fas fa-heartbeat"></i>
+      <h3>Multivitamins</h3>
+      <p>Daily supplement for overall health.</p>
+      <p class="price">₹250</p>
+      <button class="buy-btn" onclick="addToCart('Multivitamins', 250)">Buy Now</button>
+    </div>
+
+          <!-- 9 -->
+    <div class="pharmacy-card">
+      <i class="fas fa-syringe"></i>
+      <h3>Insulin</h3>
+      <p>Essential medicine for diabetes care.</p>
+      <p class="price">₹400</p>
+      <button class="buy-btn" onclick="addToCart('Insulin', 400)">Buy Now</button>
+    </div>
+
+    <!-- 10 -->
+    <div class="pharmacy-card">
+      <i class="fas fa-briefcase-medical"></i>
+      <h3>First Aid Kit</h3>
+      <p>Basic medicines and supplies for emergencies.</p>
+      <p class="price">₹500</p>
+      <button class="buy-btn" onclick="addToCart('First Aid Kit', 500)">Buy Now</button>
+    </div>
+
+    <!-- 11 -->
+    <div class="pharmacy-card">
+      <i class="fas fa-capsules"></i>
+      <h3>Azithromycin</h3>
+      <p>Antibiotic for infections.</p>
+      <p class="price">₹160</p>
+      <button class="buy-btn" onclick="addToCart('Azithromycin', 160)">Buy Now</button>
+    </div>
+
+    <!-- 12 -->
+    <div class="pharmacy-card">
+      <i class="fas fa-pills"></i>
+      <h3>Metformin</h3>
+      <p>Medicine for type 2 diabetes.</p>
+      <p class="price">₹110</p>
+     <button class="buy-btn" onclick="addToCart('Metformin', 110)">Buy Now</button>
+    </div>
+
+    <!-- 13 -->
+    <div class="pharmacy-card">
+      <i class="fas fa-capsules"></i>
+      <h3>Losartan</h3>
+      <p>Controls high blood pressure.</p>
+      <p class="price">₹140</p>
+      <button class="buy-btn" onclick="addToCart('Losartan', 140)">Buy Now</button>
+    </div>
+
+    <!-- 14 -->
+    <div class="pharmacy-card">
+      <i class="fas fa-capsules"></i>
+      <h3>Amlodipine</h3>
+      <p>Reduces hypertension & chest pain.</p>
+      <p class="price">₹130</p>
+      <button class="buy-btn" onclick="addToCart('Amlodipine', 130)">Buy Now</button>
+    </div>
+
+    <!-- 15 -->
+    <div class="pharmacy-card">
+      <i class="fas fa-capsules"></i>
+      <h3>Levothyroxine</h3>
+      <p>For thyroid hormone replacement.</p>
+      <p class="price">₹90</p>
+      <button class="buy-btn" onclick="addToCart('Levothyroxine', 90)">Buy Now</button>
+    </div>
+
+    <!-- 16 -->
+    <div class="pharmacy-card">
+      <i class="fas fa-capsules"></i>
+      <h3>Domperidone</h3>
+      <p>Relieves nausea and vomiting.</p>
+      <p class="price">₹75</p>
+      <button class="buy-btn" onclick="addToCart('Domperidone', 75)">Buy Now</button>
+    </div>
+
+    <!-- 17 -->
+    <div class="pharmacy-card">
+      <i class="fas fa-tablets"></i>
+      <h3>Loratadine</h3>
+      <p>For allergy and sneezing relief.</p>
+      <p class="price">₹85</p>
+      <button class="buy-btn" onclick="addToCart('Loratadine', 85)">Buy Now</button>
+    </div>
+
+    <!-- 18 -->
+    <div class="pharmacy-card">
+      <i class="fas fa-tablets"></i>
+      <h3>Calcium Tablets</h3>
+      <p>Strengthens bones & teeth.</p>
+      <p class="price">₹220</p>
+     <button class="buy-btn" onclick="addToCart('Calcium Tablets', 220)">Buy Now</button>
+    </div>
+
+    <!-- 19 -->
+    <div class="pharmacy-card">
+      <i class="fas fa-tablets"></i>
+      <h3>Iron Supplements</h3>
+      <p>Prevents and treats anemia.</p>
+      <p class="price">₹180</p>
+      <button class="buy-btn" onclick="addToCart('Iron Supplements', 180)">Buy Now</button>
+    </div>
+
+    <!-- 20 -->
+    <div class="pharmacy-card">
+      <i class="fas fa-syringe"></i>
+      <h3>Vitamin B12 Injection</h3>
+      <p>For nerve health and energy boost.</p>
+      <p class="price">₹350</p>
+     <button class="buy-btn" onclick="addToCart('Vitamin B12 Injection', 350)">Buy Now</button>
+    </div>
+
+
+      <!-- Cart -->
+    <div id="cartBox">
+      <h3>🛒 Your Cart</h3>
+      <ul id="cartItems"></ul>
+      <p><strong>Total:</strong> ₹<span id="cartTotal">0</span></p>
+      <div class="btn-row">
+        <button class="btn-secondary" onclick="clearCart()">Clear Cart</button>
+        <button class="btn-primary" onclick="checkout()">Checkout</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+  <!-- Tiny Pharmacy JS to make it work immediately -->
+  <script>
+    // Smooth-scrolling is already enabled in your CSS (html { scroll-behavior: smooth; })
+
+    // Simple cart store
+    const cart = [];
+    function addToCart(name, price) {
+      const existing = cart.find(i => i.name === name);
+      if (existing) {
+        existing.qty += 1;
+      } else {
+        cart.push({ name, price, qty: 1 });
+      }
+      renderCart();
+    }
+    function removeFromCart(name) {
+      const idx = cart.findIndex(i => i.name === name);
+      if (idx > -1) {
+        cart[idx].qty -= 1;
+        if (cart[idx].qty <= 0) cart.splice(idx, 1);
+      }
+      renderCart();
+    }
+    function clearCart() {
+      cart.length = 0;
+      renderCart();
+    }
+    function renderCart() {
+      const ul = document.getElementById('cartItems');
+      const totalEl = document.getElementById('cartTotal');
+      ul.innerHTML = '';
+      let total = 0;
+      cart.forEach(item => {
+        total += item.price * item.qty;
+        const li = document.createElement('li');
+        li.innerHTML = `
+          <span>${item.name} × ${item.qty}</span>
+          <span>
+            $${(item.price * item.qty).toFixed(2)}
+            <button class="btn-danger" onclick="removeFromCart('${item.name.replace(/'/g, "\\'")}')">Remove</button>
+          </span>`;
+        ul.appendChild(li);
+      });
+      totalEl.textContent = total.toFixed(2);
+    }
+    function checkout() {
+      if (!cart.length) {
+        alert('Your cart is empty.');
+        return;
+      }
+      const summary = cart.map(i => `${i.name} × ${i.qty}`).join(', ');
+      alert(`Order placed for: ${summary}\nTotal: $${document.getElementById('cartTotal').textContent}`);
+      clearCart();
+    }
+    function searchMedicine() {
+      const q = document.getElementById('medicineSearch').value.trim().toLowerCase();
+      const cards = document.querySelectorAll('#medicineGrid .medicine-card');
+      cards.forEach(card => {
+        const name = card.getAttribute('data-name').toLowerCase();
+        card.style.display = name.includes(q) ? '' : 'none';
+      });
+    }
+  </script>
+<!-- INSURANCE -->
+  <section id="insurance">
+  <h2 style="text-align:center; margin-bottom:20px; color:#2a7de1;">🛡 Health Insurance</h2>
+
+  <div class="insurance-grid">
+
+    <!-- Star Health -->
+    <div class="insurance-card">
+      <i class="fas fa-hospital"></i>
+      <h3>Star Health</h3>
+      <p>Affordable and wide coverage health plans.</p>
+      <div class="btn-row">
+        <a href="https://www.starhealth.in/" target="_blank" class="btn-primary">Buy</a>
+        <a href="https://www.starhealth.in/claims" target="_blank" class="btn-secondary">Claim</a>
+      </div>
+    </div>
+
+    <!-- LIC Health -->
+    <div class="insurance-card">
+      <i class="fas fa-user-shield"></i>
+      <h3>LIC Health</h3>
+      <p>Government-backed trusted health insurance policies.</p>
+      <div class="btn-row">
+        <a href="https://licindia.in/" target="_blank" class="btn-primary">Buy</a>
+        <a href="https://licindia.in/Customer-Services/Claims" target="_blank" class="btn-secondary">Claim</a>
+      </div>
+    </div>
+
+    <!-- ICICI Lombard -->
+    <div class="insurance-card">
+      <i class="fas fa-shield-alt"></i>
+      <h3>ICICI Lombard</h3>
+      <p>Comprehensive family health insurance plans.</p>
+      <div class="btn-row">
+        <a href="https://www.icicilombard.com/health-insurance" target="_blank" class="btn-primary">Buy</a>
+        <a href="https://www.icicilombard.com/claims/health-claims" target="_blank" class="btn-secondary">Claim</a>
+      </div>
+    </div>
+
+    <!-- HDFC Ergo -->
+    <div class="insurance-card">
+      <i class="fas fa-heartbeat"></i>
+      <h3>HDFC Ergo</h3>
+      <p>Cashless treatment in top hospitals across India.</p>
+      <div class="btn-row">
+        <a href="https://www.hdfcergo.com/health-insurance" target="_blank" class="btn-primary">Buy</a>
+        <a href="https://www.hdfcergo.com/claims" target="_blank" class="btn-secondary">Claim</a>
+      </div>
+    </div>
+
+  </div>
+</section>
+<!-- ================== Ambulance Section ================== -->
+<!-- ================== Ambulance Section ================== -->
+<section id="ambulance" class="ambulance-section">
+  <h2>🚑 Ambulance Service</h2>
+  <p class="section-desc">Get quick access to emergency and non-emergency ambulance services 24/7.</p>
+
+  <!-- Emergency Call -->
+  <div class="emergency-call">
+    <a href="tel:102" class="btn-emergency">📞 Call Ambulance (102)</a>
+  </div>
+
+  <!-- Ambulance Options -->
+  <div class="ambulance-container">
+
+    <!-- Card 1 -->
+    <div class="ambulance-card">
+      <h3>Basic Ambulance</h3>
+      <p>For non-critical patient transport.</p>
+      <p class="price">₹1,500</p>
+      <button onclick="bookAmbulance('Basic Ambulance')">Book Now</button>
+    </div>
+
+    <!-- Card 2 -->
+    <div class="ambulance-card">
+      <h3>ICU Ambulance</h3>
+      <p>Equipped with ventilator & life support.</p>
+      <p class="price">₹4,500</p>
+      <button onclick="bookAmbulance('ICU Ambulance')">Book Now</button>
+    </div>
+
+    <!-- Card 3 -->
+    <div class="ambulance-card">
+      <h3>Cardiac Ambulance</h3>
+      <p>Specialized for heart patients & emergencies.</p>
+      <p class="price">₹3,500</p>
+      <button onclick="bookAmbulance('Cardiac Ambulance')">Book Now</button>
+    </div>
+
+    <!-- Card 4 -->
+    <div class="ambulance-card">
+      <h3>Neonatal Ambulance</h3>
+      <p>Special care for newborns & infants.</p>
+      <p class="price">₹5,000</p>
+      <button onclick="bookAmbulance('Neonatal Ambulance')">Book Now</button>
+    </div>
+
+    <!-- Card 5 -->
+    <div class="ambulance-card">
+      <h3>Air Ambulance</h3>
+      <p>Fastest medical transport for critical cases.</p>
+      <p class="price">₹50,000</p>
+      <button onclick="bookAmbulance('Air Ambulance')">Book Now</button>
+    </div>
+
+  </div>
+
+  <!-- Booking Form -->
+  <div class="ambulance-form">
+    <h3>Book an Ambulance</h3>
+    <form onsubmit="submitAmbulance(event)">
+      <input type="text" id="name" placeholder="Your Name" required>
+      <input type="tel" id="phone" placeholder="Phone Number" required>
+      <input type="text" id="location" placeholder="Pickup Location" required>
+      <select id="ambulanceType">
+        <option value="Basic Ambulance">Basic Ambulance</option>
+        <option value="ICU Ambulance">ICU Ambulance</option>
+        <option value="Cardiac Ambulance">Cardiac Ambulance</option>
+        <option value="Neonatal Ambulance">Neonatal Ambulance</option>
+        <option value="Air Ambulance">Air Ambulance</option>
+      </select>
+      <button type="submit">Confirm Booking</button>
+    </form>
+  </div>
+</section>
+
+
+<script>
+  function bookAmbulance(type) {
+    document.getElementById('ambulanceType').value = type;
+    document.querySelector('.ambulance-form').scrollIntoView({ behavior: 'smooth' });
+  }
+
+  function submitAmbulance(event) {
+    event.preventDefault();
+    const name = document.getElementById('name').value;
+    const phone = document.getElementById('phone').value;
+    const location = document.getElementById('location').value;
+    const type = document.getElementById('ambulanceType').value;
+
+    alert(`🚑 Ambulance Booked!\nName: ${name}\nPhone: ${phone}\nPickup: ${location}\nType: ${type}`);
+  }
+</script>
+<!-- ================== Tests & Reports Section ================== -->
+<section id="tests" class="tests-section">
+  <h2>Tests & Reports</h2>
+  <p>Book health checkups and diagnostic tests online from trusted labs.</p>
+
+  <div class="tests-container">
+    <!-- 1 -->
+    <div class="test-card">
+      <h3>Full Body Checkup</h3>
+      <p>Comprehensive package for overall health assessment.</p>
+      <p class="price">₹1999</p>
+      <a href="https://www.apollo247.com/lab-tests" target="_blank" class="btn-test">Book Now</a>
+    </div>
+
+    <!-- 2 -->
+    <div class="test-card">
+      <h3>Blood Sugar Test</h3>
+      <p>Check fasting and post-meal sugar levels.</p>
+      <p class="price">₹299</p>
+      <a href="https://www.lalpathlabs.com/" target="_blank" class="btn-test">Book Now</a>
+    </div>
+
+    <!-- 3 -->
+    <div class="test-card">
+      <h3>Lipid Profile</h3>
+      <p>Check cholesterol & triglyceride levels.</p>
+      <p class="price">₹699</p>
+      <a href="https://www.thyrocare.com/" target="_blank" class="btn-test">Book Now</a>
+    </div>
+
+    <!-- 4 -->
+    <div class="test-card">
+      <h3>Thyroid Function Test</h3>
+      <p>Measures T3, T4, and TSH hormones.</p>
+      <p class="price">₹499</p>
+      <a href="https://www.apollo247.com/lab-tests" target="_blank" class="btn-test">Book Now</a>
+    </div>
+
+    <!-- 5 -->
+    <div class="test-card">
+      <h3>Vitamin D Test</h3>
+      <p>Check Vitamin D deficiency for bone health.</p>
+      <p class="price">₹899</p>
+      <a href="https://www.lalpathlabs.com/" target="_blank" class="btn-test">Book Now</a>
+    </div>
+
+    <!-- 6 -->
+    <div class="test-card">
+      <h3>Kidney Function Test</h3>
+      <p>Evaluates creatinine, urea & kidney health.</p>
+      <p class="price">₹799</p>
+      <a href="https://www.thyrocare.com/" target="_blank" class="btn-test">Book Now</a>
+    </div>
+
+    <!-- 7 -->
+    <div class="test-card">
+      <h3>Liver Function Test</h3>
+      <p>Assesses liver enzymes and bilirubin levels.</p>
+      <p class="price">₹999</p>
+      <a href="https://www.apollo247.com/lab-tests" target="_blank" class="btn-test">Book Now</a>
+    </div>
+
+    <!-- 8 -->
+    <div class="test-card">
+      <h3>Complete Blood Count (CBC)</h3>
+      <p>Measures RBC, WBC & platelet count.</p>
+      <p class="price">₹399</p>
+      <a href="https://www.lalpathlabs.com/" target="_blank" class="btn-test">Book Now</a>
+    </div>
+
+    <!-- 9 -->
+    <div class="test-card">
+      <h3>COVID-19 RT-PCR</h3>
+      <p>Confirm active coronavirus infection.</p>
+      <p class="price">₹1200</p>
+      <a href="https://www.thyrocare.com/" target="_blank" class="btn-test">Book Now</a>
+    </div>
+
+    <!-- 10 -->
+    <div class="test-card">
+      <h3>Heart Checkup Package</h3>
+      <p>ECG + Lipid + Sugar + Blood Pressure tests.</p>
+      <p class="price">₹2499</p>
+      <a href="https://www.apollo247.com/lab-tests" target="_blank" class="btn-test">Book Now</a>
+    </div>
+  </div>
+</section>
+<!-- ================== Well-Being Section ================== -->
+<section id="wellbeing" class="wellbeing-section">
+  <div class="quiz-container">
+    <h2>🧠 Mental Health Support</h2>
+    <p>Answer these 10 quick questions to check your stress level.</p>
+
+    <!-- Progress bar -->
+    <div class="progress-bar">
+      <div id="progress"></div>
+    </div>
+
+    <!-- Quiz Slides -->
+    <form id="quizForm">
+      
+      <!-- Q1 -->
+      <div class="quiz-slide active">
+        <h3>1. How often do you feel relaxed during the day?</h3>
+        <label><input type="radio" name="q1" value="10"> Always relaxed 😎</label>
+        <label><input type="radio" name="q1" value="20"> Sometimes tense 😬</label>
+        <label><input type="radio" name="q1" value="30"> Frequently stressed 😓</label>
+        <label><input type="radio" name="q1" value="40"> Almost always anxious 😰</label>
+      </div>
+
+      <!-- Q2 -->
+      <div class="quiz-slide">
+        <h3>2. How do you usually sleep at night?</h3>
+        <label><input type="radio" name="q2" value="10"> Peaceful and deep 😴</label>
+        <label><input type="radio" name="q2" value="20"> Light disturbances 🌙</label>
+        <label><input type="radio" name="q2" value="30"> Difficulty falling asleep 🥱</label>
+        <label><input type="radio" name="q2" value="40"> Hardly any proper sleep 😵</label>
+      </div>
+
+      <!-- Q3 -->
+      <div class="quiz-slide">
+        <h3>3. How often do you feel worried about small issues?</h3>
+        <label><input type="radio" name="q3" value="10"> Rarely 🙂</label>
+        <label><input type="radio" name="q3" value="20"> Sometimes 🤔</label>
+        <label><input type="radio" name="q3" value="30"> Frequently 😟</label>
+        <label><input type="radio" name="q3" value="40"> Almost always 😫</label>
+      </div>
+
+      <!-- Q4 -->
+      <div class="quiz-slide">
+        <h3>4. How do you feel about work/study pressure?</h3>
+        <label><input type="radio" name="q4" value="10"> Easily manageable 💪</label>
+        <label><input type="radio" name="q4" value="20"> Sometimes stressful 😬</label>
+        <label><input type="radio" name="q4" value="30"> Quite stressful 😓</label>
+        <label><input type="radio" name="q4" value="40"> Extremely overwhelming 😰</label>
+      </div>
+
+      <!-- Q5 -->
+      <div class="quiz-slide">
+        <h3>5. How often do you feel low on energy?</h3>
+        <label><input type="radio" name="q5" value="10"> Almost never ⚡</label>
+        <label><input type="radio" name="q5" value="20"> Sometimes 🔋</label>
+        <label><input type="radio" name="q5" value="30"> Often drained 😴</label>
+        <label><input type="radio" name="q5" value="40"> Always exhausted 😵</label>
+      </div>
+
+      <!-- Q6 -->
+      <div class="quiz-slide">
+        <h3>6. How do you handle unexpected problems?</h3>
+        <label><input type="radio" name="q6" value="10"> Calm and focused 😎</label>
+        <label><input type="radio" name="q6" value="20"> A little nervous 😬</label>
+        <label><input type="radio" name="q6" value="30"> Very stressed 😟</label>
+        <label><input type="radio" name="q6" value="40"> Panic completely 😱</label>
+      </div>
+
+      <!-- Q7 -->
+      <div class="quiz-slide">
+        <h3>7. How often do you feel positive about yourself?</h3>
+        <label><input type="radio" name="q7" value="10"> Almost always 🌟</label>
+        <label><input type="radio" name="q7" value="20"> Sometimes 🙂</label>
+        <label><input type="radio" name="q7" value="30"> Rarely 😔</label>
+        <label><input type="radio" name="q7" value="40"> Almost never 😞</label>
+      </div>
+
+      <!-- Q8 -->
+      <div class="quiz-slide">
+        <h3>8. How often do you experience headaches or body tension?</h3>
+        <label><input type="radio" name="q8" value="10"> Rarely 😌</label>
+        <label><input type="radio" name="q8" value="20"> Sometimes 🤕</label>
+        <label><input type="radio" name="q8" value="30"> Frequently 😖</label>
+        <label><input type="radio" name="q8" value="40"> Almost daily 😩</label>
+      </div>
+
+      <!-- Q9 -->
+      <div class="quiz-slide">
+        <h3>9. How often do you spend time on hobbies or relaxation?</h3>
+        <label><input type="radio" name="q9" value="10"> Regularly 🎨</label>
+        <label><input type="radio" name="q9" value="20"> Sometimes 🎶</label>
+        <label><input type="radio" name="q9" value="30"> Rarely 📉</label>
+        <label><input type="radio" name="q9" value="40"> Never 😔</label>
+      </div>
+
+      <!-- Q10 -->
+      <div class="quiz-slide">
+        <h3>10. How often do you feel supported by friends/family?</h3>
+        <label><input type="radio" name="q10" value="10"> Always ❤️</label>
+        <label><input type="radio" name="q10" value="20"> Sometimes 🤝</label>
+        <label><input type="radio" name="q10" value="30"> Rarely 😞</label>
+        <label><input type="radio" name="q10" value="40"> Almost never 💔</label>
+      </div>
+
+      <!-- Navigation buttons -->
+      <div class="quiz-nav">
+        <button type="button" id="prevBtn">⬅ Previous</button>
+        <button type="button" id="nextBtn">Next ➡</button>
+        <button type="submit" id="submitBtn" style="display:none;">Submit ✅</button>
+      </div>
+    </form>
+
+    <!-- Result -->
+    <div id="quizResult" class="quiz-result"></div>
+  </div>
+</section>
+
+
+<!-- ✅ Quiz Script -->
+<script>
+  let currentSlide = 0;
+  const slides = document.querySelectorAll(".quiz-slide");
+  const progressBar = document.getElementById("progress");
+  const prevBtn = document.getElementById("prevBtn");
+  const nextBtn = document.getElementById("nextBtn");
+  const submitBtn = document.getElementById("submitBtn");
+
+  // Show a specific slide
+  function showSlide(n) {
+    slides.forEach((slide, index) => {
+      slide.classList.remove("active");
+      if (index === n) slide.classList.add("active");
+    });
+
+    // Hide/show navigation buttons
+    prevBtn.style.display = n === 0 ? "none" : "inline-block";
+    nextBtn.style.display = n === slides.length - 1 ? "none" : "inline-block";
+    submitBtn.style.display = n === slides.length - 1 ? "inline-block" : "none";
+
+    updateProgress();
+  }
+
+  // Next & Previous
+  function nextSlide() {
+    if (currentSlide < slides.length - 1) {
+      currentSlide++;
+      showSlide(currentSlide);
+    }
+  }
+  function prevSlide() {
+    if (currentSlide > 0) {
+      currentSlide--;
+      showSlide(currentSlide);
+    }
+  }
+
+  // Progress bar update
+  function updateProgress() {
+    let progressPercent = ((currentSlide + 1) / slides.length) * 100;
+    progressBar.style.width = progressPercent + "%";
+  }
+
+  // ✅ Calculate Score (prevent form reload)
+  document.getElementById("quizForm").addEventListener("submit", function (e) {
+    e.preventDefault(); // 🚀 stops page reload
+
+    let totalScore = 0;
+    for (let i = 1; i <= 10; i++) {
+      let selected = document.querySelector(`input[name="q${i}"]:checked`);
+      if (selected) {
+        totalScore += parseInt(selected.value);
+      }
+    }
+
+    let resultDiv = document.getElementById("quizResult");
+    resultDiv.className = "quiz-result"; // reset classes
+
+    if (totalScore < 80) {
+      resultDiv.innerHTML = "😎 You are so cool! Keep up your mental peace!";
+      resultDiv.classList.add("cool");
+    } else if (totalScore >= 80 && totalScore < 150) {
+      resultDiv.innerHTML = "😐 You are quite stressful. Take deep breaths, relax, and try meditation.";
+      resultDiv.classList.add("mild");
+    } else if (totalScore >= 150 && totalScore <= 250) {
+      resultDiv.innerHTML = "😟 You are very stressed. Try yoga, meditation, physical activity, and talking to friends/family. <br> 📞 Helpline: 1800-599-0019 (Mental Health Support India)";
+      resultDiv.classList.add("moderate");
+    } else if (totalScore > 250) {
+      alert("⚠️ High Stress Level Detected! Please connect to a counselor immediately.");
+      resultDiv.innerHTML = "🚨 You need urgent help. Please talk to a professional counselor. <br> 📞 Helpline: 9152987821 (KIRAN Mental Health Helpline India)";
+      resultDiv.classList.add("extreme");
+    }
+  });
+
+  // Add event listeners for navigation
+  nextBtn.addEventListener("click", nextSlide);
+  prevBtn.addEventListener("click", prevSlide);
+
+  // Initialize quiz
+  showSlide(currentSlide);
+</script>
+<!-- ================== Yoga & Meditation Section ================== -->
+<section id="yoga-meditation" class="yoga-meditation-section">
+  <div class="container">
+    <h2>🧘 Yoga & Meditation</h2>
+    <p>Follow these guided steps for relaxation and inner peace.</p>
+
+    <!-- ✅ YOGA SLIDES -->
+    <div class="practice-container">
+      <h3>🌿 Yoga Practices</h3>
+      <div class="practice-slides" id="yogaSlides">
+        <div class="practice-slide active">
+          <h4>1. Mountain Pose (Tadasana)</h4>
+          <p>Stand tall, keep your spine straight, and breathe deeply.</p>
+          <img src="yoga1.png" alt="Mountain Pose">
+        </div>
+        <div class="practice-slide">
+          <h4>2. Tree Pose (Vrikshasana)</h4>
+          <p>Balance on one leg and place the other foot on your thigh.</p>
+          <img src="yoga2.png" alt="Tree Pose">
+        </div>
+        <div class="practice-slide">
+          <h4>3. Child’s Pose (Balasana)</h4>
+          <p>Kneel, bend forward, and rest your head on the floor.</p>
+          <img src="yoda3.png" alt="Child’s Pose">
+        </div>
+        <div class="practice-slide">
+          <h4>4. Eight-Limbed (Ashtanga)</h4>
+          <p>Integrates ethical principles, physical postures, breath control, and meditation to achieve a state of self-realization and inner peace.</p>
+          <img src="yoga4.png" alt="Eight-Limbed">
+        </div>
+        <div class="practice-slide">
+          <h4>5. Yoga of Awareness (Kundalini)</h4>
+          <p>Specific breathing exercises, postures, chanting, and meditation to awaken and circulate the dormant energy.</p>
+          <img src="yoga5.png" alt="Yoga of Awareness">
+        </div>
+      </div>
+      <div class="practice-nav">
+        <button type="button" onclick="prevPractice('yoga')">⬅ Previous</button>
+        <button type="button" onclick="nextPractice('yoga')">Next ➡</button>
+      </div>
+    </div>
+
+    <!-- ✅ MEDITATION SLIDES -->
+    <div class="practice-container">
+      <h3>🕉️ Meditation Practices</h3>
+      <div class="practice-slides" id="meditationSlides">
+        <div class="practice-slide active">
+          <h4>1. Breathing Meditation</h4>
+          <p>Sit comfortably, close your eyes, and focus on your breath.</p>
+          <img src="meditation1.png" alt="Breathing Meditation">
+        </div>
+        <div class="practice-slide">
+          <h4>2. Body Scan</h4>
+          <p>Bring awareness from head to toe, relaxing each part of your body.</p>
+          <img src="meditation2.png" alt="Body Scan Meditation">
+        </div>
+        <div class="practice-slide">
+          <h4>3. Mantra Meditation</h4>
+          <p>Repeat a calming word or phrase to center your mind.</p>
+          <img src="meditation3.png" alt="Mantra Meditation">
+        </div>
+        <div class="practice-slide">
+          <h4>4. Noting</h4>
+          <p>Concentrate on the breath in a quiet place, and gently redirect the mind.</p>
+          <img src="meditation4.png" alt="Body Scan Meditation">
+        </div>
+        <div class="practice-slide">
+          <h4>5. Transcendental Meditation</h4>
+          <p>Repeat a personal mantra for 20 minutes twice a day to settle the mind into a state of deep rest.</p>
+          <img src="meditation5.png" alt="Body Scan Meditation">
+        </div>
+      </div>
+      <div class="practice-nav">
+        <button type="button" onclick="prevPractice('meditation')">⬅ Previous</button>
+        <button type="button" onclick="nextPractice('meditation')">Next ➡</button>
+      </div>
+    </div>
+
+    <!-- ✅ Nearest Centers -->
+    <div class="center-blocks">
+      <div class="center-card">
+        <h3>🏡 Find the Nearest Yoga Center</h3>
+        <p>Discover authentic yoga experiences near you.</p>
+        <button class="btn-center">Find Yoga Center</button>
+      </div>
+      <div class="center-card">
+        <h3>🧘 Find the Nearest Meditation Center</h3>
+        <p>Experience guided meditation sessions with professionals.</p>
+        <button class="btn-center">Find Meditation Center</button>
+      </div>
+    </div>
+  </div>
+</section>
+<!-- ✅ Yoga & Meditation Script -->
+<script>
+  let yogaIndex = 0;
+  let meditationIndex = 0;
+
+  function showPractice(type, index) {
+    const slides = document.querySelectorAll(`#${type}Slides .practice-slide`);
+    slides.forEach((slide, i) => {
+      slide.classList.remove("active");
+      if (i === index) slide.classList.add("active");
+    });
+  }
+
+  function nextPractice(type) {
+    if (type === "yoga") {
+      const slides = document.querySelectorAll("#yogaSlides .practice-slide");
+      yogaIndex = (yogaIndex + 1) % slides.length;
+      showPractice("yoga", yogaIndex);
+    } else {
+      const slides = document.querySelectorAll("#meditationSlides .practice-slide");
+      meditationIndex = (meditationIndex + 1) % slides.length;
+      showPractice("meditation", meditationIndex);
+    }
+  }
+
+  function prevPractice(type) {
+    if (type === "yoga") {
+      const slides = document.querySelectorAll("#yogaSlides .practice-slide");
+      yogaIndex = (yogaIndex - 1 + slides.length) % slides.length;
+      showPractice("yoga", yogaIndex);
+    } else {
+      const slides = document.querySelectorAll("#meditationSlides .practice-slide");
+      meditationIndex = (meditationIndex - 1 + slides.length) % slides.length;
+      showPractice("meditation", meditationIndex);
+    }
+  }
+</script>
+<!-- ================== NGOs & Volunteers Section ================== -->
+<section id="ngos-volunteers" class="ngos-section">
+  <h2>🤝 NGOs & Volunteers</h2>
+  <p class="section-intro">
+    Explore trusted NGOs and volunteer initiatives working tirelessly to improve mental health and well-being.
+  </p>
+
+  <div class="ngo-container">
+    
+    <!-- MINDS Foundation -->
+    <div class="ngo-card">
+      <img src="ngo1.png" alt="MINDS Foundation">
+      <h3>MINDS Foundation</h3>
+      <p>Combating mental health stigma and promoting care in rural communities.</p>
+      <a href="https://www.mindsfoundation.org/" target="_blank" class="btn">Visit Website</a>
+    </div>
+
+    <!-- The Banyan -->
+    <div class="ngo-card">
+      <img src="ngo2.png" alt="The Banyan">
+      <h3>The Banyan</h3>
+      <p>Providing holistic care for homeless individuals with mental illness in Tamil Nadu.</p>
+      <a href="https://thebanyan.org/" target="_blank" class="btn">Visit Website</a>
+    </div>
+
+    <!-- Sangath -->
+    <div class="ngo-card">
+      <img src="ngo3.png" alt="Sangath">
+      <h3>Sangath</h3>
+      <p>Community-led psychosocial interventions and research to deliver mental health care.</p>
+      <a href="https://www.sangath.in/" target="_blank" class="btn">Visit Website</a>
+    </div>
+
+    <!-- Live Love Laugh -->
+    <div class="ngo-card">
+      <img src="ngo4.png" alt="Live Love Laugh">
+      <h3>Live Love Laugh</h3>
+      <p>Founded by Deepika Padukone to raise awareness about stress, anxiety, and depression.</p>
+      <a href="https://www.thelivelovelaughfoundation.org/" target="_blank" class="btn">Visit Website</a>
+    </div>
+
+    <!-- Vandrevala Foundation -->
+    <div class="ngo-card">
+      <img src="ngo5.png" alt="Vandrevala Foundation">
+      <h3>Vandrevala Foundation</h3>
+      <p>24/7 suicide prevention and emotional distress helplines across India.</p>
+      <a href="https://vandrevalafoundation.com/" target="_blank" class="btn">Visit Website</a>
+    </div>
+
+    <!-- Lifeline Foundation -->
+    <div class="ngo-card">
+      <img src="ngo6.png" alt="Lifeline Foundation">
+      <h3>Lifeline Foundation</h3>
+      <p>Kolkata-based NGO offering emotional support through telephone counseling.</p>
+      <a href="http://lifelinekolkata.org/" target="_blank" class="btn">Visit Website</a>
+    </div>
+
+    <!-- SCARF -->
+    <div class="ngo-card">
+      <img src="ngo7.png" alt="SCARF India">
+      <h3>SCARF India</h3>
+      <p>Specialized in care, rehabilitation, and research for severe mental illnesses.</p>
+      <a href="https://scarf.org.in/" target="_blank" class="btn">Visit Website</a>
+    </div>
+
+  </div> <!-- end ngo-container -->
+
+  <!-- Volunteer Signup -->
+  <div class="volunteer-form">
+    <h3>🙋 Become a Volunteer</h3>
+    <form id="volunteerForm">
+      <input type="text" id="volName" placeholder="Your Name" required>
+      <input type="email" id="volEmail" placeholder="Your Email" required>
+      <select id="volInterest" required>
+        <option value="">Select Area of Interest</option>
+        <option value="health">Health</option>
+        <option value="mental">Mental Health</option>
+        <option value="yoga">Yoga & Meditation</option>
+        <option value="elderly">Elderly Care</option>
+      </select>
+      <button type="submit" class="btn">Submit</button>
+    </form>
+    <p id="volunteerMsg" class="form-msg"></p>
+  </div>
+<script>
+  document.getElementById("volunteerForm").addEventListener("submit", function (e) {
+    e.preventDefault();
+
+    let name = document.getElementById("volName").value.trim();
+    let email = document.getElementById("volEmail").value.trim();
+    let interest = document.getElementById("volInterest").value;
+    let msg = document.getElementById("volunteerMsg");
+
+    // Email validation
+    let emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+    if (name && emailPattern.test(email) && interest) {
+      msg.style.color = "green";
+      msg.innerHTML = `🎉 Thank you, <b>${name}</b>!<br> We will connect you with NGOs in <b>${interest}</b>.`;
+
+      // Reset form after 4s
+      setTimeout(() => {
+        document.getElementById("volunteerForm").reset();
+        msg.innerHTML = "";
+      }, 4000);
+    } else {
+      msg.style.color = "red";
+      if (!name || !email || !interest) {
+        msg.innerHTML = "⚠️ Please fill all fields before submitting.";
+      } else if (!emailPattern.test(email)) {
+        msg.innerHTML = "⚠️ Please enter a valid email address.";
+      }
+    }
+  });
+</script>
+</section>
+<!-- 🌬️ Breathing Exercise (drop-in block with inline JS) -->
+<section class="breathing-section" id="breathing">
+  <h2>🌬️ Breathing Exercise</h2>
+  <p class="subtitle">Relax your mind with guided breathing</p>
+
+  <div class="breathing-container">
+    <div class="circle"></div>
+    <p id="breathingText">Click Start to Begin</p>
+  </div>
+
+  <div class="btn-group">
+    <button id="startBreathing" class="btn">Start</button>
+    <button id="stopBreathing" class="btn stop">Stop</button>
+  </div>
+
+  <!-- 🎶 Background Music (optional) -->
+  <audio id="bgMusic" preload="auto" loop>
+    <source src="https://www.fesliyanstudios.com/play-mp3/387" type="audio/mp3" />
+  </audio>
+</section>
+
+<script>
+  // Bind after DOM is ready to avoid null references
+  document.addEventListener("DOMContentLoaded", function () {
+    const section = document.getElementById("breathing");
+    if (!section) return; // safety guard
+
+    const breathingText = section.querySelector("#breathingText");
+    const circle = section.querySelector(".circle");
+    const startBtn = section.querySelector("#startBreathing");
+    const stopBtn = section.querySelector("#stopBreathing");
+    const bgMusic = section.querySelector("#bgMusic");
+
+    let intervalId = null;
+    let phase = 0; // 0=inhale, 1=hold, 2=exhale
+
+    function updatePhase() {
+      if (phase === 0) {
+        breathingText.textContent = "🌬️ Inhale...";
+        circle.style.transform = "scale(1.5)";
+      } else if (phase === 1) {
+        breathingText.textContent = "😌 Hold...";
+        circle.style.transform = "scale(1.5)";
+      } else {
+        breathingText.textContent = "💨 Exhale...";
+        circle.style.transform = "scale(1)";
+      }
+      phase = (phase + 1) % 3;
+    }
+
+    function startBreathing() {
+      stopBreathing(); // clear any prior run
+      phase = 0;
+      updatePhase();
+      intervalId = setInterval(updatePhase, 4000); // 4s per phase
+
+      // try to play music (allowed since it's a user gesture)
+      if (bgMusic) {
+        bgMusic.currentTime = 0;
+        bgMusic.volume = 0.4;
+        bgMusic.play().catch(() => {
+          // ignore autoplay errors silently
+        });
+      }
+    }
+
+    function stopBreathing() {
+      if (intervalId) {
+        clearInterval(intervalId);
+        intervalId = null;
+      }
+      breathingText.textContent = "Click Start to Begin";
+      circle.style.transform = "scale(1)";
+      if (bgMusic && !bgMusic.paused) {
+        bgMusic.pause();
+        bgMusic.currentTime = 0;
+      }
+    }
+
+    startBtn.addEventListener("click", startBreathing);
+    stopBtn.addEventListener("click", stopBreathing);
+  });
+</script>
+<!-- ================== Healthy Habit Challenge ================== -->
+<section id="habit-challenge" class="habit-section">
+  <h2>🌱 Healthy Habit Challenge</h2>
+  <p>Select a habit and stay consistent for 7 days!</p>
+
+  <!-- Habit Selection -->
+  <select id="habitSelect">
+    <option value="">-- Choose Your Habit --</option>
+    <option value="Drink 2L Water">💧 Drink 2L Water</option>
+    <option value="Walk 10 Minutes">🚶 Walk 10 Minutes</option>
+    <option value="Meditate 5 Minutes">🧘 Meditate 5 Minutes</option>
+    <option value="Sleep 8 Hours">😴 Sleep 8 Hours</option>
+  </select>
+
+  <p id="habitMsg">No habit selected yet.</p>
+
+  <!-- Buttons -->
+  <div class="habit-buttons">
+    <button id="markDone" type="button">✅ Mark as Done</button>
+    <button id="resetChallenge" type="button" class="reset-btn">🔄 Reset Challenge</button>
+  </div>
+
+  <!-- Progress Bar -->
+  <div class="progress-container">
+    <div id="progressFill"></div>
+  </div>
+  <p id="progressText">Progress: 0/7 days</p>
+</section>
+
+<!-- Inline JS to make buttons work -->
+<script>
+  // Elements
+  const habitSelect   = document.getElementById("habitSelect");
+  const habitMsg      = document.getElementById("habitMsg");
+  const markDoneBtn   = document.getElementById("markDone");
+  const resetBtn      = document.getElementById("resetChallenge");
+  const progressText  = document.getElementById("progressText");
+  const progressFill  = document.getElementById("progressFill");
+
+  let state = { habit: "", completed: 0, total: 7 };
+
+  // Update UI
+  function updateUI() {
+    habitMsg.textContent = state.habit 
+      ? `Your current challenge: ${state.habit}` 
+      : "No habit selected yet.";
+    progressText.textContent = `Progress: ${state.completed}/${state.total} days`;
+    progressFill.style.width = (state.completed / state.total) * 100 + "%";
+  }
+
+  // Habit selection
+  habitSelect.addEventListener("change", function() {
+    state.habit = this.value;
+    state.completed = 0;
+    updateUI();
+  });
+
+  // Mark as done
+  markDoneBtn.addEventListener("click", function() {
+    if (!state.habit) {
+      alert("⚠️ Please select a habit first!");
+      return;
+    }
+    if (state.completed < state.total) {
+      state.completed++;
+      updateUI();
+      if (state.completed === state.total) {
+        alert("🎉 Congrats! You finished the 7-day challenge!");
+      }
+    } else {
+      alert("✅ Challenge already completed. Reset to start again.");
+    }
+  });
+
+  // Reset
+  resetBtn.addEventListener("click", function() {
+    if (confirm("Reset your current challenge?")) {
+      state = { habit: "", completed: 0, total: 7 };
+      habitSelect.value = "";
+      updateUI();
+    }
+  });
+
+  // Init
+  updateUI();
+</script>
+
+</body>
+</html>
+
+
